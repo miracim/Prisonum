@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1, "id": "prisonum", "version": "${version}", "name": "Prisonum",
+  "description": "AesirMC Prison için panel: rütbe ve prestij takibi, vuruş kalitesi, canlı blok hızı, Hızlı Kazma sayacı ve prestij asistanı.",
+  "authors": ["miracim"],
+  "contact": {},
+  "license": "MIT",
+  "icon": "assets/prisonum/icon.png",
+  "environment": "client", "entrypoints": { "client": ["prisonpaneli.PrisonPaneli"] },
+  "mixins": ["prisonpaneli.mixins.json"],
+  "depends": { "fabricloader": ">=0.19.0", "minecraft": "~1.21.11", "java": ">=21", "fabric-api": "*" },
+  "breaks": { "prisonpaneli": "*" }
+}

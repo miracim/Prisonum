@@ -1,0 +1,1 @@
+{ "required": false, "package": "prisonpaneli.mixin", "compatibilityLevel": "JAVA_21", "client": ["BlokMixin"], "injectors": { "defaultRequire": 0 } }
