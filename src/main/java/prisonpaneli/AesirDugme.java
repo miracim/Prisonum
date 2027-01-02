@@ -70,6 +70,12 @@ final class AesirDugme extends AbstractButton {
                 Tema.yuzey(g,a,ty-1,19,10,acik?0xFF216945:Tema.ICERI,acik?0xFF4EAF77:Tema.KENAR_ACIK);
                 g.fill(k,ty+1,k+7,ty+7,acik?0xFFABFFBE:Tema.GRI);
                 son=a-4;
+                if(sag!=null){
+                    String bilgi=sag.get();
+                    son-=f.width(bilgi);
+                    g.drawString(f,bilgi,son,ty,sagRenk.get(),false);
+                    son-=4;
+                }
                 if(f.width(ad)+13<=son-sol) {
                     Tema.ikon(g,sol,ty,Tema.simge(ad),Tema.ton(ad));
                     sol+=13;

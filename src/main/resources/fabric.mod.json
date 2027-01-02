@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1, "id": "prisonum", "version": "${version}", "name": "Prisonum",
-  "description": "AesirMC Prison için panel: rütbe ve prestij takibi, vuruş kalitesi, canlı blok hızı, Hızlı Kazma sayacı ve prestij asistanı.",
+  "description": "AesirMC Prison için sıralama, rütbe, prestij ve vuruş takibi ile isteğe bağlı konuşmacı listesi ayarları.",
   "authors": ["miracim"],
-  "contact": {},
+  "contact": {"sources": "https://github.com/miracim/Prisonum", "issues": "https://github.com/miracim/Prisonum/issues"},
   "license": "MIT",
   "icon": "assets/prisonum/icon.png",
   "environment": "client", "entrypoints": { "client": ["prisonpaneli.PrisonPaneli"] },

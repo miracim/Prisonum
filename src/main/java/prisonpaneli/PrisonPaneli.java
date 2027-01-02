@@ -38,6 +38,8 @@ public final class PrisonPaneli implements ClientModInitializer {
         int panelOpaklik=90;
         boolean grafikAcik=true;
         int surum = 0;
+        int siralama = 15;
+        boolean siraAcik=true, siraRakip=true, siraSag=false;
         double x = 1, y = 1, boyut = 1.0;
         Map<String, Double> bloklar = new HashMap<>(), hizlar = new HashMap<>(), oranlar = new HashMap<>(); Map<String, int[]> buyuler = new HashMap<>();
     }
@@ -67,14 +69,16 @@ public final class PrisonPaneli implements ClientModInitializer {
             Minecraft mc = Minecraft.getInstance();
             if (mc.options.hideGui || mc.screen instanceof AyarEkrani || HudKoprusu.duzenliyor()) return;
             if (ayar.acik && prison) ciz(g);
+            if (prison) SiraHud.ciz(g);
         });
         HudKoprusu.kur();
+        Ses.kur();
         Duraklatma.kur();
         ClientPlayConnectionEvents.DISCONNECT.register((h, mc) -> prison = false);
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             while (tus.consumeClick()) if (mc.screen == null) mc.setScreen(new AyarEkrani());
             long t = System.currentTimeMillis();
-            if (++tik % 20 == 0) oku(mc);
+            if (++tik % 20 == 0) { oku(mc); if(prison && mc.player!=null && ayar.siraAcik) Siralama.tik(ben(),ayar.siralama,t); }
             if (prison && mc.screen == null && mc.options.keyAttack.isDown()) { kazma = t; SAYAC.kaziyor(0.05); }
             Kalite.tik(t);
             if (tik % 200 == 0 && prison && t - kazma < 3000) LOG.info("[canli] blok {} hiz {} vurus {} ort {}", Math.round(SAYAC.deger()), Math.round(nan0(Kalite.hiz(t))), Kalite.sonVurus, Math.round(nan0(Kalite.ortalama())));
@@ -96,6 +100,9 @@ public final class PrisonPaneli implements ClientModInitializer {
         kaydet();
     }
     static boolean prison() { return prison; }
+    static String mevcutRutbe(){
+        return prison && rutbe>=0 && rutbe<Veri.T.rutbeler.size()?Veri.T.rutbeler.get(rutbe).ad:"";
+    }
     static String ben() { return Minecraft.getInstance().getUser().getName(); }
     static int prestij() { return prestij; }
     static double sayacDeger() { return SAYAC.deger(); }
@@ -222,7 +229,7 @@ public final class PrisonPaneli implements ClientModInitializer {
         }
         if (b[0] < 0 || b[1] < 0) satir(l, "Büyüler", "seviye bekleniyor", ETIKET);
         int renk = Kalite.sonVurus < 0 ? ETIKET : Kalite.sonVurus >= iyi ? YESIL : Kalite.sonVurus >= iyi * 0.7 ? SARI : KIRMIZI;
-        satir(l, "Son vuruş", Kalite.sonVurus < 0 ? "bekleniyor" : binlik(Kalite.sonVurus), renk);
+        l.add(new Satir(5,"Son vuruş",Kalite.sonVurus<0?"—":binlik(Kalite.sonVurus),renk,iyi));
         satir(l, "Ortalama (10)", binlik(ort), Double.isNaN(ort) ? ETIKET : ort >= iyi ? YESIL : ort >= iyi * 0.7 ? SARI : KIRMIZI);
         if (ayar.grafikAcik && !Double.isNaN(ort)) l.add(new Satir(3, "Son 10", "", 0, iyi));
         double h = Kalite.hiz(t);
@@ -269,7 +276,7 @@ public final class PrisonPaneli implements ClientModInitializer {
             case '⚡' -> 5;
             case '✦' -> 10;
             case '⇢', '⇠' -> 2;
-            default -> ad.startsWith("Mücevher")?4:ad.equals("Etkinlik")?8:ad.equals("Dakikalık kazanç")?7:6;
+            default -> ad.equals("Sıralama")?7:ad.startsWith("Mücevher")?4:ad.equals("Etkinlik")?8:ad.equals("Dakikalık kazanç")?7:6;
         };
     }
     private static String etiket(Satir s) {
@@ -282,7 +289,8 @@ public final class PrisonPaneli implements ClientModInitializer {
         return switch(s.tur) {
             case 1 -> Double.isNaN(s.oran)?13:20;
             case 2 -> 7;
-            case 3 -> 16;
+            case 3 -> 17;
+            case 5 -> 17;
             default -> 11;
         };
     }
@@ -292,12 +300,15 @@ public final class PrisonPaneli implements ClientModInitializer {
         for(int v:son) tavan=Math.max(tavan,v);
         for(int i=0;i<10;i++) {
             int a=x+i*w/10, b=x+(i+1)*w/10-1;
-            g.fill(a,y,b,y+12,Tema.KENAR);
+            g.fill(a,y,b,y+12,0xFF342D25);
             int n=i+son.size()-10;
             if(n<0) continue;
             int v=son.get(n);
             int boy=Math.max(1,(int)Math.round(12*v/tavan));
-            g.fill(a,y+12-boy,b,y+12,v>=hedef?YESIL:v>=0.7*hedef?SARI:KIRMIZI);
+            int renk=v>=hedef?YESIL:v>=0.7*hedef?SARI:KIRMIZI;
+            g.fill(a,y+12-boy,b,y+12,(renk&0xFFFFFF)|0x92000000);
+            g.fill(a,y+12-boy,b,y+13-boy,renk);
+            if(i==9) g.fill(a,y+13,b,y+14,Tema.KREM);
         }
     }
     private static final class Onizleme {
@@ -309,9 +320,10 @@ public final class PrisonPaneli implements ClientModInitializer {
     }
     private static int[] panel(GuiGraphics g,List<Satir> l,String alt,double konX,double konY,Onizleme on) {
         var f=Minecraft.getInstance().font;
-        int w=144;
+        int w=152;
         int h=11+(alt==null?0:16);
         for(Satir s:l) {
+            if(s.tur==5) w=Math.max(w,f.width(s.sol)+f.width(s.sag+" / "+binlik(s.oran))+25);
             w=Math.max(w,f.width(etiket(s))+f.width(s.sag)+(s.tur==1?37:34));
             h+=yukseklik(s);
         }
@@ -342,29 +354,40 @@ public final class PrisonPaneli implements ClientModInitializer {
             if(s.tur==1) bolum=etiket(s);
             if(my>=y-1 && my<y+yukseklik(s)-1 && s.tur!=2) {
                 g.fill(3,y-1,w-3,y+yukseklik(s)-1,Tema.KART_UST);
-                on.bilgi=Bilgi.satir(etiket(s),bolum,s.tur==1);
+                on.bilgi=s.tur==4?Siralama.detay(Siralama.kategori(s.sol)):Bilgi.satir(etiket(s),bolum,s.tur==1);
             }
             switch(s.tur) {
-                case 2 -> g.fill(x,y+1,r,y+2,Tema.KENAR);
+                case 2 -> g.fill(x,y+2,r,y+3,0x885B4937);
+                case 5 -> {
+                    String hedef=" / "+binlik(s.oran);
+                    int degerX=r-f.width(hedef)-f.width(s.sag);
+                    g.drawString(f,"Son vuruş",x,y+3,Tema.KREM,false);
+                    g.drawString(f,s.sag,degerX,y+3,s.renk,true);
+                    g.drawString(f,hedef,degerX+f.width(s.sag),y+3,Tema.GRI,false);
+                }
                 case 3 -> {
                     g.drawString(f,s.sol,x,y+2,Tema.GRI,false);
                     grafik(g,x+45,y,r-x-45,s.oran);
                 }
                 case 1 -> {
+                    g.fill(x-5,y-3,r+5,y+10,0xE82B241D);
+                    g.fill(x-5,y-3,x-3,y+10,s.renk);
                     Tema.ikon(g,x,y,ikon(s.sol),s.renk);
                     g.drawString(f,etiket(s),x+12,y,s.renk,true);
-                    g.drawString(f,s.sag,r-f.width(s.sag),y,Tema.KREM,false);
+                    g.drawString(f,s.sag,r-f.width(s.sag),y,s.oran>=1?YESIL:Tema.KREM,false);
                     if(!Double.isNaN(s.oran)) Tema.cubuk(g,x,y+11,r-x,s.oran,s.oran>=1?YESIL:s.renk);
                 }
                 default -> {
-                    int id=switch(s.sol) {
+                    var kategori=s.tur==4?Siralama.kategori(s.sol):null;
+                    int id=kategori!=null?kategori.ikon:switch(s.sol) {
+                        case "Blok","Günlük blok" -> 9;
                         case "Para","Gidecek para" -> 14;
                         case "Jeton" -> 15;
                         case "Ruh","Maden ruhu" -> 16;
                         case "Mücevher","Mücevher/saat" -> 17;
                         default -> -1;
                     };
-                    int renk=id==14?Tema.PARA:id==15?Tema.JETON:id==16?Tema.RUH:Tema.TAS;
+                    int renk=kategori!=null?kategori.renk:id==9?Tema.MAVI:id==14?Tema.PARA:id==15?Tema.JETON:id==16?Tema.RUH:Tema.TAS;
                     if(id>=0) Tema.ikon(g,x,y,id,renk);
                     g.drawString(f,s.sol,x+(id>=0?10:0),y,Tema.GRI,false);
                     g.drawString(f,s.sag,r-f.width(s.sag),y,s.renk,true);
@@ -382,12 +405,19 @@ public final class PrisonPaneli implements ClientModInitializer {
         g.pose().popMatrix();
         return new int[]{x0,y0,wb,hb};
     }
+    private static List<Satir> sonPanel;
+    private static long panelZamani;
     static void ciz(GuiGraphics g) {
         String alt = ayar.saat ? ZonedDateTime.now(Veri.TR).format(SAAT) : null;
-        var l=satirlar();
+        long simdi=System.nanoTime();
+        if(sonPanel==null || simdi-panelZamani>=100_000_000L){
+            sonPanel=satirlar();
+            panelZamani=simdi;
+        }
+        var l=sonPanel;
         if(l.isEmpty() && alt==null) {
             if(!HudKoprusu.duzenliyor()) return;
-            satir(l,"Panel","Veri yok",ETIKET);
+            l=List.of(new Satir(0,"Panel","Beklemede",ETIKET,0));
         }
         int[] k=panel(g,l,alt,ayar.x,ayar.y,null);
         px = k[0]; py = k[1]; pw = k[2]; ph = k[3];

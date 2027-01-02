@@ -35,11 +35,12 @@ final class Kalite {
     }
 
     private static void bitir() {
-        if (dalga >= EN_AZ) { sonVurus = dalga; SON.addLast(dalga); while (SON.size() > 10) SON.pollFirst(); }
+        if (dalga >= EN_AZ) { sonVurus = dalga; SON.addLast(dalga); while (SON.size() > 10) SON.pollFirst(); grafik=java.util.List.copyOf(SON); }
         dalga = 0;
     }
 
-    static java.util.List<Integer> gecmis() { return java.util.List.copyOf(SON); }
+    private static java.util.List<Integer> grafik=java.util.List.of();
+    static java.util.List<Integer> gecmis() { return grafik; }
 
     static double ortalama() {
         if (SON.isEmpty()) return Double.NaN;
@@ -56,5 +57,5 @@ final class Kalite {
         return n / sure;
     }
 
-    static void sifirla() { SON.clear(); AKIS.clear(); dalga = 0; sonVurus = -1; ilkMs = -1; enIyiHiz = Double.NaN; }
+    static void sifirla() { SON.clear(); grafik=java.util.List.of(); AKIS.clear(); dalga = 0; sonVurus = -1; ilkMs = -1; enIyiHiz = Double.NaN; }
 }

@@ -44,6 +44,13 @@ final class Tema {
     }
     static int simge(String ad) {
         return switch(ad) {
+            case "Blok","Günlük blok","AFK blok" -> 9;
+            case "Maden ruhu" -> 16;
+            case "Para" -> 14;
+            case "Jeton" -> 15;
+            case "Konuşanları göster","Ses göstergesi" -> 26;
+            case "Beni de göster","Oyuncu yüzleri" -> 13;
+            case "İsim arka planı" -> 0;
             case "HUD","HUD Düzeni" -> 0;
             case "Vuruş grafiği" -> 7;
             case "Vuruş kalitesi","Çekiç seviyesi" -> 9;
@@ -97,7 +104,7 @@ final class Tema {
         {119,85,119,0,119,85,119}, {14,15,6,8,20,32,64},
         {65,99,54,8,54,99,65}, {62,65,93,85,93,65,62},
         {8,8,42,28,8,0,127}, {8,28,62,8,8,8,8},
-        {0,1,3,70,108,56,16}, {31,34,72,64,68,34,28}
+        {0,1,3,70,108,56,16}, {31,34,72,64,68,34,28}, {8,40,42,127,42,10,8}
     };
     static void ikon(GuiGraphics g,int x,int y,int id,int renk) {
         for (int j=0;j<7;j++) {

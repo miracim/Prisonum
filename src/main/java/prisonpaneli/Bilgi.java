@@ -4,6 +4,15 @@ package prisonpaneli;
 final class Bilgi {
     static String metni(String ad) {
         return switch(ad) {
+            case "Rakipler" -> "Üst ve alt sıradaki oyuncuları ve farklarını gösterir.";
+            case "Sol üst","Sağ üst" -> "Sıralama panelini diğer üst köşeye taşır.";
+            case "Sıralama" -> "Liste 10 dk, kontrol 5 dk. + yükseliş, - düşüş, ~ eski veri. Ayrıntı için satıra gel.";
+            case "Ses","Konuşanları göster" -> "Sesli sohbette konuşanların listesini açar. Mikrofonu etkilemez.";
+            case "Beni de göster" -> "Kapalıyken konuştuğunda kendi adın görünmez.";
+            case "Oyuncu yüzleri" -> "İsimlerin yanında oyuncu yüzlerini gösterir.";
+            case "Ses göstergesi" -> "Konuşma sırasında ses simgesini gösterir.";
+            case "İsim arka planı" -> "İsimlerin arkasına koyu bir zemin ekler.";
+            case "Gelişmiş" -> "Voice Chat Visualizer ayarlarını açar.";
             case "Görünüm" -> "Panelin konumunu, boyutunu ve arka planını değiştir.";
             case "Arka plan" -> "Panelin opaklığını %30 ile %100 arasında ayarlar.";
             case "Vuruş grafiği" -> "Son 10 vuruşun renkli grafiğini gösterir.";
@@ -63,7 +72,7 @@ final class Bilgi {
         if(bolum.contains("YOLLA") || bolum.contains("HESAPTAN")) return metni("Asistan");
         return switch(ad) {
             case "Son 10","Ortalama (10)" -> "Son 10 vuruş. Yeşil hedefe ulaştın, sarı %70 ve üstü, kırmızı %70 altı.";
-            case "Son vuruş" -> "Son vuruşta birlikte kırılan blok sayısı.";
+            case "Son vuruş" -> "Son vuruşta kırdığın blok sayısı ve vuruş hedefin.";
             case "Canlı hız" -> "Son 10 saniyede saniye başına kırdığın blok sayısı.";
             case "En iyi" -> "Bu oturumdaki en yüksek ölçülmüş blok hızı.";
             case "Kırdığın" -> "Bu prestijde kırdığın bloklar ve gereken toplam.";

@@ -15,12 +15,12 @@ import java.util.function.*;
 
 /** O tuşu: Prisonum ayarları, AesirMC duraklatma menüsü görünümünde. Sekmeler: Panel, Görünüm, Sohbet, Hedefler, Oyuncu. */
 final class AyarEkrani extends Screen {
-    private static final String[] SEKME = {"Panel", "Sohbet", "Hedefler", "Görünüm", "Oyuncu"};
-    private static final String[] BOLUM = {"PANEL İÇERİĞİ", "SOHBETTE GÖSTER", "HEDEFLER", "GÖRÜNÜM", "OYUNCU"};
+    private static final String[] SEKME = {"Panel", "Sohbet", "Hedefler", "Görünüm", "Oyuncu", "Sıralama", "Ses"};
+    private static final String[] BOLUM = {"PANEL İÇERİĞİ", "SOHBETTE GÖSTER", "HEDEFLER", "GÖRÜNÜM", "OYUNCU", "SIRALAMA", "KONUŞANLAR"};
     private static int sekme;
     private boolean onay,dar;
     private int sol,ustY,nav,toplam;
-    private static final int[] SIRA={0,3,1,2,4}, SIMGE={0,1,2,12,13};
+    private static final int[] SIRA={0,5,3,6,1,2,4}, SIMGE={0,1,2,12,13,7,26};
 
     private final Map<AbstractWidget,String> yardim=new LinkedHashMap<>();
     private <T extends AbstractWidget> T ekle(T w) {
@@ -34,6 +34,10 @@ final class AyarEkrani extends Screen {
     private AesirDugme yukari, asagi;
     private static final String SURUM = FabricLoader.getInstance().getModContainer("prisonum").map(m -> m.getMetadata().getVersion().getFriendlyString().replaceAll("\\+.*", "")).orElse("");
 
+    static AyarEkrani ses(Screen onceki){
+        sekme=6;
+        return new AyarEkrani(onceki);
+    }
     AyarEkrani() { this(null); }
     AyarEkrani(Screen onceki) { super(Component.literal("Prison Ayarları")); this.onceki=onceki; }
 
@@ -67,7 +71,7 @@ final class AyarEkrani extends Screen {
         }
         for(int i=0;i<SIRA.length;i++) {
             int n=SIRA[i];
-            int aralik=Math.min(23,(sh-63)/6);
+            int aralik=Math.min(23,(sh-63)/7);
             var d=AesirDugme.basit(sol+4,sy+21+i*aralik,nav-8,aralik-2,AesirDugme.MENU,SEKME[n],
                 ()->{ sekme=n; ilk=0; rebuildWidgets(); }).ikon(SIMGE[n]).dar(dar);
             d.active=n!=sekme;
@@ -81,7 +85,7 @@ final class AyarEkrani extends Screen {
             ekle(new AesirDugme(sx+sw-65,sy+4,59,15,0,()->"HUD",null,null,
                 ()->a.acik=!a.acik).anahtar(()->a.acik));
         }
-        if(sekme!=4) {
+        if(sekme!=4 && sekme!=5 && sekme!=6) {
             if(HudKoprusu.var()) {
                 ekle(AesirDugme.basit(rx+6,sy+sh-24,rw-12,18,AesirDugme.DUZEN,"HUD Düzeni",
                     ()->{ if(a.acik) HudKoprusu.ac(this); else { sekme=0; ilk=0; rebuildWidgets(); } }).ikon(18));
@@ -112,6 +116,38 @@ final class AyarEkrani extends Screen {
                 ac("Vuruş grafiği",()->a.grafikAcik,v->a.grafikAcik=v);
             }
             case 4 -> {}
+            case 6 -> {
+                if(Ses.var()){
+                    ac("Konuşanları göster",()->Ses.acik("enabled"),v->Ses.yaz("enabled",v));
+                    ac("Beni de göster",()->Ses.acik("showSelf"),v->Ses.yaz("showSelf",v));
+                    secim("Boyut",()->"%"+Math.round(Ses.sayi("nameScale")*100),()->{
+                        int oran=(int)Math.round(Ses.sayi("nameScale")*100);
+                        int yeni=oran<80?80:oran<100?100:oran<120?120:oran<140?140:80;
+                        Ses.yaz("nameScale",yeni/100.0,"iconSize",Math.round(yeni*.12f));
+                    });
+                    secim("Liste konumu",()->Ses.sayi("y")>.60?"Sol alt":Ses.sayi("y")>.20?"Sol orta":"Sol üst",()->{
+                        double y=Ses.sayi("y");
+                        Ses.yaz("x",0.01,"y",y>.60?.02:y>.20?.72:.37);
+                    });
+                    ac("Oyuncu yüzleri",()->Ses.acik("showFace"),v->Ses.yaz("showFace",v));
+                    ac("Ses göstergesi",()->Ses.acik("showSpeakingIcon"),v->Ses.yaz("showSpeakingIcon",v));
+                    ac("İsim arka planı",()->Ses.acik("showBackground"),v->Ses.yaz("showBackground",v));
+                    ekle(AesirDugme.basit(rx+5,sy+sh-25,rw-10,18,AesirDugme.DUZEN,"Gelişmiş",()->Ses.ayrinti(this)));
+                }
+            }
+            case 5 -> {
+                int bx=rx+6, by=sy+sh-61, bw=rw-12;
+                ekle(new AesirDugme(bx,by,bw,17,0,()->"Sıralama",null,null,()->a.siraAcik=!a.siraAcik).anahtar(()->a.siraAcik));
+                ekle(new AesirDugme(bx,by+19,bw,17,0,()->"Rakipler",null,null,()->a.siraRakip=!a.siraRakip).anahtar(()->a.siraRakip));
+                ekle(new AesirDugme(bx,by+38,bw,17,AesirDugme.DUZEN,()->a.siraSag?"Sağ üst":"Sol üst",null,null,()->a.siraSag=!a.siraSag));
+                for(var k:Siralama.Tur.values()){
+                    var dugme=new AesirDugme(sx+7,0,sw-14,adim-1,0,()->k.ad,
+                        ()->(a.siralama&k.bit())==0?"":Siralama.ozet(k),()->k.renk,()->{
+                            if((a.siralama&k.bit())!=0 || Integer.bitCount(a.siralama)<6) a.siralama^=k.bit();
+                        }).anahtar(()->(a.siralama&k.bit())!=0);
+                    tam(dugme);
+                }
+            }
             case 1 -> {
                 ac("Adımı vurgula", () -> a.adVurgu, v -> a.adVurgu = v); ac("Adım geçince ses çal", () -> a.adSes, v -> a.adSes = v);
                 gizle("Rütbe duyuruları", () -> a.gizleRutbe, v -> a.gizleRutbe = v); gizle("Ana damar duyuruları", () -> a.gizleAnaDamar, v -> a.gizleAnaDamar = v);
@@ -230,7 +266,8 @@ final class AyarEkrani extends Screen {
         g.drawString(font,bas,sol+30,ustY+9,Tema.SARI,true);
         g.drawString(font,son,sol+30+font.width(bas),ustY+9,Tema.MAVI,true);
         int x=sol+30+font.width(bas)+font.width(son)+8;
-        g.drawString(font,"v"+SURUM,x,ustY+9,Tema.GRI,false);
+        String surum="v"+SURUM.replace("-local","");
+        g.drawString(font,surum,x,ustY+9,Tema.GRI,false);
         int r=sol+toplam-9;
         if(PrisonPaneli.prestij()>=0) {
             String prestij="Prestij "+PrisonPaneli.prestij();
@@ -243,8 +280,90 @@ final class AyarEkrani extends Screen {
         }
         String isim=font.plainSubstrByWidth(PrisonPaneli.ben(),Math.max(0,r-x-43));
         g.drawString(font,isim,r-font.width(isim),ustY+9,Tema.MAVI,false);
-        if(toplam>=407 && font.width(isim)+font.width(PrisonPaneli.IMZA)+28<r-x-35)
-            g.drawString(font,PrisonPaneli.IMZA,x+43,ustY+9,Tema.SOLUK,false);
+        int imzaX=x+font.width(surum)+12;
+        if(toplam>=407 && imzaX+font.width(PrisonPaneli.IMZA)+10<r-font.width(isim))
+            g.drawString(font,PrisonPaneli.IMZA,imzaX,ustY+9,Tema.SOLUK,false);
+    }
+    private void sesOrnek(GuiGraphics g){
+        int x=rx+8,w=rw-16;
+        g.drawString(font,"ÖNİZLEME",x,sy+8,Tema.ALTIN,false);
+        if(!Ses.var() || Ses.hata){
+            g.drawString(font,"Voice Chat",x,sy+34,Tema.KREM,false);
+            g.drawString(font,"Visualizer",x,sy+46,Tema.KREM,false);
+            g.drawString(font,Ses.hata?"Ayar hatası":"Yüklü değil",x,sy+61,Tema.KIRMIZI,false);
+            return;
+        }
+        if(!Ses.acik("enabled")){
+            g.drawString(font,"Liste kapalı",x,sy+39,Tema.GRI,false);
+            return;
+        }
+        int h=(int)Ses.sayi("iconSize"), row=Math.max(22,h+8);
+        for(int i=0;i<(Ses.acik("showSelf")?2:1);i++){
+            int y=sy+35+i*row,sol=x+4;
+            if(Ses.acik("showBackground")) Tema.yuzey(g,x,y,w,row-2,0xEE241F19,Tema.KENAR);
+            if(Ses.acik("showFace")){
+                var mc=Minecraft.getInstance();
+                if(i==1 && mc.player!=null) PlayerFaceRenderer.draw(g,mc.player.getSkin(),sol,y+(row-h)/2-1,h);
+                else Tema.ikon(g,sol+1,y+row/2-5,1,Tema.ALTIN);
+                sol+=h+3;
+            }
+            if(Ses.acik("showSpeakingIcon")) for(int j=0;j<4;j++){
+                int d=2+(j*3)%5,xx=x+w-14+3*j;
+                g.fill(xx,y+row/2-d,xx+2,y+row/2+d,Tema.YESIL);
+            }
+            float b=(float)Ses.sayi("nameScale");
+            g.pose().pushMatrix();
+            g.pose().translate(sol,y+row/2-4*b-1);
+            g.pose().scale(b,b);
+            g.drawString(font,font.plainSubstrByWidth(i==0?"Oyuncu":PrisonPaneli.ben(),(int)((x+w-sol-16)/b)),0,0,i==0?Tema.KREM:Tema.MAVI,false);
+            g.pose().popMatrix();
+        }
+        g.drawString(font,"V · Sesli sohbet",x,sy+sh-38,Tema.GRI,false);
+    }
+    private Siralama.Tur odak=Siralama.Tur.BLOCKS_MINED_MONTHLY;
+    private void rakipler(GuiGraphics g,int mx,int my){
+        var turler=Siralama.Tur.values();
+        int secim=PrisonPaneli.ayar.siralama;
+        Siralama.Tur bakilan=null;
+        for(var r:liste) if(r.widget.visible && r.widget.isMouseOver(mx,my)) bakilan=turler[r.no];
+        if(bakilan!=null) odak=bakilan;
+        if(PrisonPaneli.prison()) Siralama.bak(bakilan,PrisonPaneli.ben(),System.currentTimeMillis());
+        int x=rx+8,w=rw-16;
+        g.drawString(font,font.plainSubstrByWidth(odak.ad,w),x,sy+8,odak.renk,false);
+        var v=Siralama.bilgi(odak);
+        if(v==null || v.sira()==0){
+            String yerel=odak==Siralama.Tur.RANK?PrisonPaneli.mevcutRutbe():"";
+            String durum=v==null?(bakilan==null?"İncelemek için bir satıra gel.":PrisonPaneli.prison()?"Sorgulanıyor…":"Prison’a gir."):
+                v.eski()?"Siteye erişilemedi. Tekrar denenecek.":"Site bu hesap için sıra yayımlamadı.";
+            int yy=sy+33;
+            if(!yerel.isEmpty()){
+                g.drawString(font,"Oyundaki rütbe",x,yy,Tema.GRI,false);
+                yy+=13;
+                for(var line:font.split(Component.literal(yerel),w)){g.drawString(font,line,x,yy,Tema.ALTIN,false);yy+=10;}
+                yy+=8;
+            }
+            for(var line:font.split(Component.literal(durum),w)){g.drawString(font,line,x,yy,Tema.GRI,false);yy+=10;}
+            return;
+        }
+        int h=(sh-84)/3;
+        for(int i=0;i<3;i++){
+            int y=sy+21+i*h;
+            boolean ben=i==1;
+            var kisi=ben?new Siralama.Kisi(v.sira(),PrisonPaneli.ben(),v.deger()):Siralama.rakip(odak,v,i==0);
+            int renk=ben?odak.renk:i==0?Tema.TURUNCU_ACIK:Tema.YESIL;
+            Tema.yuzey(g,x-2,y,w+4,h-2,ben?0xFF30271B:Tema.ICERI,ben?renk:Tema.KENAR);
+            String baslik=ben?"Sen":i==0?"Önünde":"Arkanda";
+            g.drawString(font,baslik,x+3,y+3,renk,false);
+            if(kisi==null){
+                String bos=i==0&&v.sira()==1?"Lidersin":i==2&&v.sira()==v.toplam()?"Son sıra":v.sira()>100 || (i==2 && v.sira()==100)?"İlk 100 dışı":"Eşleşme yok";
+                g.drawString(font,bos,x+3,y+16,Tema.GRI,false);
+            }else{
+                String no="#"+kisi.no();
+                g.drawString(font,no,x+w-3-font.width(no),y+3,renk,false);
+                g.drawString(font,font.plainSubstrByWidth(kisi.ad(),w-6),x+3,y+13,Tema.KREM,false);
+                g.drawString(font,font.plainSubstrByWidth(kisi.miktar(),w-6),x+3,y+23,renk,false);
+            }
+        }
     }
     private void aciklama(GuiGraphics g,String detay) {
         int y=sy+sh-32;
@@ -280,6 +399,8 @@ final class AyarEkrani extends Screen {
             g.fill(sx+7,t-1,sx+sw-7,t,Tema.KENAR_ACIK);
         }
         if(sekme==4) oyuncu(g,mx,my);
+        else if(sekme==6) sesOrnek(g);
+        else if(sekme==5) rakipler(g,mx,my);
         else {
             boolean acik=a.acik;
             String ad=rw<120?"HUD":"ÖNİZLEME";
@@ -316,6 +437,16 @@ final class AyarEkrani extends Screen {
         for(var r:liste) if(r.etiket!=null && r.widget.visible && mx>=sx+5 && mx<sx+sw-5
             && my>=r.widget.getY()-3 && my<r.widget.getY()+13) detay=Bilgi.metni(r.etiket);
         if(!a.acik && detay.equals(Bilgi.metni("HUD Düzeni"))) detay="Düzenlemek için Panel bölümünden HUD anahtarını aç.";
+        if(sekme==5){
+            for(var r:liste) if(r.widget.visible && r.widget.isMouseOver(mx,my)){
+                var k=Siralama.Tur.values()[r.no];
+                detay=(a.siralama&k.bit())==0 && Integer.bitCount(a.siralama)>=6?
+                    "En fazla 6 sıra. Önce birini kapat.":Siralama.detay(k);
+            }
+        }
+        if(sekme==5 && detay.isEmpty()) detay="Satıra tıklayıp aç veya kapat. Yeşil fark avantajın, ~ yaklaşık değerdir.";
+        if(sekme==6 && detay.equals("Liste konumu")) detay="Konuşanları sol üst, orta veya alta taşır.";
+        if(sekme==6 && (detay.isEmpty() || detay.equals(Bilgi.metni("Boyut")))) detay="Konuşanların listesini değiştirir. Ayarlar ses moduna kaydedilir.";
         if(detay.isEmpty()) detay=Bilgi.metni(SEKME[sekme]);
         aciklama(g,detay);
     }
